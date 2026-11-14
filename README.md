@@ -19,7 +19,6 @@ Do dự án sử dụng các gói thư viện tương thích React 17, hãy cài
 ```bash
 npm install --legacy-peer-deps
 ```
-
 ### 2. Cấu hình biến môi trường
 `BASE_URL` gọi Backend API được đọc từ `REACT_APP_API_URL` trong file `.env` (mặc định trỏ về
 `http://localhost:8080/api`). Khi build cho production, đổi giá trị này bằng cách tạo file
