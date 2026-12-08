@@ -40,7 +40,7 @@ export default function AIChatBot() {
 
     try {
       const userId = currentUser?.data?.id || currentUser?.id || 1;
-      const res = await axios.post("http://localhost:5001/handle_message", {
+      const res = await axios.post(process.env.REACT_APP_CHATBOT_URL || "http://localhost:5001/handle_message", {
         message: text.trim(),
         user_id: userId,
       });
