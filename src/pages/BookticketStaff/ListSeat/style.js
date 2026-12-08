@@ -62,6 +62,10 @@ const useStyles = makeStyles({
     msUserSelect: "none",
     userSelect: "none",
   },
+  seatRow: {
+    display: 'flex',
+    justifyContent: 'center',
+  },
   seat: {
     position: 'relative',
     width: 'calc(100%/16)',

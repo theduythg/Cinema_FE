@@ -65,10 +65,6 @@ export default function PayMent() {
   let variClear = useRef("");
   const [dataFocus, setDataFocus] = useState({ phone: false, email: false, name: false });
   const [agreeTerms, setAgreeTerms] = useState(true);
-  const [promoCode, setPromoCode] = useState("");
-  const [discountAmount, setDiscountAmount] = useState(0);
-  const [appliedPromo, setAppliedPromo] = useState("");
-
   const [thongTin, setThongTin] = useState();
   const param = useParams();
 
@@ -94,32 +90,14 @@ export default function PayMent() {
 
   const scheduleInfo = thongTin?.data?.content?.[0] || thongTinPhongVe?.data?.content?.[0];
 
-  const finalAmount = Math.max(0, amount - discountAmount);
-
-  const handleApplyPromo = () => {
-    const code = promoCode.trim().toUpperCase();
-    if (!code) {
-      Swal.fire("Thông báo", "Vui lòng nhập mã giảm giá", "info");
-      return;
-    }
-    // Các mã giảm giá cứng trước đây (CINEMA10, GIAM20K, CGV2026...) chỉ trừ tiền trên giao diện, còn
-    // backend vẫn thu đủ giá -> khách thấy giá đã giảm nhưng bị trừ nguyên giá. Chưa có hệ thống mã
-    // khuyến mãi phía server thì không nhận mã nào.
-    Swal.fire("Mã không hợp lệ", "Mã giảm giá không chính xác hoặc đã hết hạn.", "error");
-  };
-
-  const handleRemovePromo = () => {
-    setDiscountAmount(0);
-    setAppliedPromo("");
-    setPromoCode("");
-  };
+  const finalAmount = Math.max(0, amount);
 
   const [dataSubmit, setdataSubmit] = useState({
     values: {
       email: email || currentUser?.email || "theduyet@gmail.com",
       phone: phone || "0376621299",
       name: name || currentUser?.name || "Hoàng Thế Duyệt",
-      paymentMethod: "VNPay",
+      paymentMethod: "ZaloPay",
       thongTinPhongVe: thongTinPhongVe,
     },
     errors: {
@@ -349,7 +327,7 @@ export default function PayMent() {
       return;
     }
 
-    const currentMethod = dataSubmit.values.paymentMethod || "VNPay";
+    const currentMethod = dataSubmit.values.paymentMethod || "ZaloPay";
 
     Swal.fire({
       title: "Xác nhận thanh toán",
@@ -358,7 +336,7 @@ export default function PayMent() {
           <p><b>Phim:</b> ${scheduleInfo?.movie?.name || "Phim"}</p>
           <p><b>Rạp:</b> ${scheduleInfo?.branch?.name || "Rạp"}</p>
           <p><b>Ghế chọn:</b> ${listSeatSelected?.join(", ")}</p>
-          <p><b>Tổng tiền:</b> <span style="color: #f26b38; font-weight: bold; font-size: 16px;">${finalAmount.toLocaleString("vi-VN")} đ</span> ${discountAmount > 0 ? `<small style="color: #16a34a;">(Đã giảm ${discountAmount.toLocaleString("vi-VN")} đ)</small>` : ""}</p>
+          <p><b>Tổng tiền:</b> <span style="color: #f26b38; font-weight: bold; font-size: 16px;">${finalAmount.toLocaleString("vi-VN")} đ</span></p>
           <p><b>Hình thức:</b> ${currentMethod}</p>
         </div>
       `,
@@ -371,11 +349,8 @@ export default function PayMent() {
       if (result.isConfirmed) {
         try {
           const listSeatIds = listSeat.filter((s) => s.selected).map((s) => s.id);
-          const bookingInfo = `PAY_${currentUserId}_${param.maLichChieu}_${listSeatIds.join("-")}`;
-
-          const paymentRes = await bookingApi.createPaymentUrl({
-            bookingInfo,
-            scheduleId: param.maLichChieu,
+          const paymentRes = await bookingApi.startCheckout({
+            scheduleId: Number(param.maLichChieu),
             listSeatIds,
           });
           const paymentUrl = paymentRes?.data?.url;
@@ -428,11 +403,6 @@ export default function PayMent() {
       <div>
         <div className={`${classes.amount} ${classes.payMentItem}`} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <span>{`${finalAmount.toLocaleString("vi-VN")} đ`}</span>
-          {discountAmount > 0 && (
-            <span style={{ fontSize: "13px", color: "#16a34a", fontWeight: 500, marginTop: "2px" }}>
-              (Đã giảm: -{discountAmount.toLocaleString("vi-VN")} đ)
-            </span>
-          )}
         </div>
 
         {/* THÔNG TIN PHIM VÀ SUẤT CHIẾU */}
@@ -495,53 +465,6 @@ export default function PayMent() {
         {/* PHƯƠNG THỨC THANH TOÁN (KHI Ở BƯỚC 1) */}
         {activeStep === 1 && (
           <div style={{ marginTop: "15px" }}>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ fontSize: "13px", fontWeight: 600, color: "#333", marginBottom: "6px", display: "block" }}>
-                Mã giảm giá / Voucher
-              </label>
-              <div style={{ display: "flex", gap: "8px" }}>
-                <input
-                  type="text"
-                  placeholder="Nhập mã giảm giá"
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                  style={{
-                    flex: 1,
-                    padding: "8px 12px",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: "6px",
-                    fontSize: "13px",
-                    textTransform: "uppercase",
-                    outline: "none"
-                  }}
-                />
-                <button
-                  type="button"
-                  onClick={handleApplyPromo}
-                  style={{
-                    backgroundColor: "#f26b38",
-                    color: "#fff",
-                    border: "none",
-                    padding: "8px 14px",
-                    borderRadius: "6px",
-                    fontWeight: 600,
-                    fontSize: "13px",
-                    cursor: "pointer"
-                  }}
-                >
-                  Áp dụng
-                </button>
-              </div>
-              {appliedPromo && (
-                <div style={{ marginTop: "8px", fontSize: "12px", color: "#16a34a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span>✓ Đã áp dụng mã: <b>{appliedPromo}</b> (-{discountAmount.toLocaleString("vi-VN")} đ)</span>
-                  <span style={{ color: "#ef4444", cursor: "pointer", textDecoration: "underline" }} onClick={handleRemovePromo}>
-                    Gỡ bỏ
-                  </span>
-                </div>
-              )}
-            </div>
-
             <div className={classes.selectedPayMentMethod}>
               <label style={{ fontSize: "14px", fontWeight: 600, color: "#333", marginBottom: "8px", display: "block" }}>
                 Phương thức thanh toán trực tuyến
@@ -552,26 +475,20 @@ export default function PayMent() {
                   alignItems: "center",
                   padding: "10px 12px",
                   borderRadius: "8px",
-                  border: dataSubmit.values.paymentMethod === "VNPay" ? "1.5px solid #f26b38" : "1px solid #e2e8f0",
-                  backgroundColor: dataSubmit.values.paymentMethod === "VNPay" ? "#fff7ed" : "#fff",
+                  border: dataSubmit.values.paymentMethod === "ZaloPay" ? "1.5px solid #f26b38" : "1px solid #e2e8f0",
+                  backgroundColor: dataSubmit.values.paymentMethod === "ZaloPay" ? "#fff7ed" : "#fff",
                   cursor: "pointer",
                 }}>
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="VNPay"
+                    value="ZaloPay"
                     onChange={onChange}
-                    checked={dataSubmit.values.paymentMethod === "VNPay"}
+                    checked={dataSubmit.values.paymentMethod === "ZaloPay"}
                     style={{ marginRight: "10px", accentColor: "#f26b38" }}
                   />
-                  <img
-                    src="https://sandbox.vnpayment.vn/paymentv2/Images/brands/logo.svg"
-                    alt="VNPay"
-                    style={{ width: "65px", height: "auto", marginRight: "12px" }}
-                    onError={(e) => { e.target.style.display = 'none'; }}
-                  />
                   <span style={{ fontSize: "13px", fontWeight: 500, color: "#1e293b" }}>
-                    VNPay (Thẻ ATM nội địa / Quét mã QR)
+                    ZaloPay Sandbox
                   </span>
                 </label>
               </div>

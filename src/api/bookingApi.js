@@ -41,25 +41,11 @@ const bookingApi = {
     return axiosClient.post(path, data);
   },
 
-  // Không còn gửi "amount" cho BE nữa - số tiền do BE tự tính lại từ scheduleId/listSeatIds/foods
-  // (đặt vé lần đầu) hoặc từ billId (thanh toán lại hóa đơn đã tồn tại), tránh bị sửa giá ở client.
-  createPaymentUrl: ({ bookingInfo, billId, scheduleId, listSeatIds, foods }) => {
-    const params = new URLSearchParams();
-    params.append("bookingInfo", bookingInfo);
-    if (billId != null) params.append("billId", billId);
-    if (scheduleId != null) params.append("scheduleId", scheduleId);
-    (listSeatIds || []).forEach((id) => params.append("listSeatIds", id));
-    (foods || []).forEach((f) => {
-      params.append("foodIds", f.foodId);
-      params.append("foodQuantities", f.quantity);
-    });
-    return axiosClient.get(`/payment/create_payment?${params.toString()}`);
-  },
+  startCheckout: (data) => axiosClient.post("/checkout", data),
 
-  // Xác minh chữ ký VNPay của các tham số trả về trước khi coi giao dịch là thành công
-  verifyPaymentReturn: (searchParams) => {
-    return axiosClient.get(`/payment/verify-return?${searchParams.toString()}`);
-  },
+  sellCounterCash: (data) => axiosClient.post("/bills/counter-cash", data),
+
+  confirmCheckout: (orderId) => axiosClient.post("/checkout/" + encodeURIComponent(orderId) + "/confirm"),
 
   postTaoLichChieu: (data) => {
     return axiosClient.post("/schedule/add", null, { params: data });

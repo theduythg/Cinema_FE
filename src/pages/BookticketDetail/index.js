@@ -40,13 +40,13 @@ export default function BookTicketsDetail() {
   const [scheduleData, setScheduleData] = useState(null);
   const [seat, setSeat] = useState([]);
 
-  // 1. Kiểm tra nếu chuyển hướng từ VNPay về bước Xác Nhận
+  // Trang kết quả đưa khách về đây sau khi backend xác nhận đơn.
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
     const stepParam = searchParams.get("step");
     const billIdParam = searchParams.get("billId");
 
-    if (stepParam === "confirm" || searchParams.get("vnp_ResponseCode") === "00") {
+    if (stepParam === "confirm") {
       dispatch({ type: "SET_STEP", payload: { activeStep: 3 } });
       if (billIdParam) {
         billsApi

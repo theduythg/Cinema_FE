@@ -16,10 +16,10 @@ export default function ResultBookticket() {
     selectedFoods,
     amount,
     foodAmount,
-    paymentMethod,
   } = useSelector((state) => state.bookTicketReducer);
 
   const [billDetail, setBillDetail] = useState(null);
+  const [receiptError, setReceiptError] = useState("");
   const [scheduleInfo, setScheduleInfo] = useState(null);
 
   // 1. Tải thông tin suất chiếu
@@ -41,6 +41,8 @@ export default function ResultBookticket() {
     const searchParams = new URLSearchParams(window.location.search);
     const bId = bookingResult?.id || bookingResult?.billId || searchParams.get("billId");
     if (bId) {
+      setBillDetail(null);
+      setReceiptError("");
       billsApi
         .getBillByID(bId)
         .then((res) => {
@@ -48,14 +50,14 @@ export default function ResultBookticket() {
             setBillDetail(res.data);
           }
         })
-        .catch((err) => console.log("Lỗi tải chi tiết bill:", err));
+        .catch(() => setReceiptError("Không mở được hóa đơn. Vui lòng kiểm tra lại trong tài khoản."));
+    } else {
+      setReceiptError("Không tìm thấy mã hóa đơn.");
     }
   }, [bookingResult]);
 
   const bookingCode =
-    billDetail?.bookingCode ||
-    bookingResult?.bookingCode ||
-    `WC2026-${String(billDetail?.id || bookingResult?.id || Math.floor(Math.random() * 900000 + 100000))}`;
+    billDetail?.bookingCode;
 
   // Lấy danh sách ghế thực tế
   const displaySeats =
@@ -100,6 +102,11 @@ export default function ResultBookticket() {
   const roomObj = scheduleInfo?.room || billDetail?.schedule?.room;
   const startDateVal = scheduleInfo?.startDate || billDetail?.schedule?.startDate || param.ngayChieu || "2026-08-21";
   const startTimeVal = scheduleInfo?.startTime || billDetail?.schedule?.startTime || param.gioChieu || "10:45:00";
+
+  if (receiptError || (billDetail && (billDetail.status !== "SUCCESS" || !bookingCode))) {
+    return <p role="alert">{receiptError || "Hóa đơn chưa có vé đã thanh toán."}</p>;
+  }
+  if (!billDetail) return <p role="status">Đang tải vé đã thanh toán…</p>;
 
   return (
     <div style={{ backgroundColor: "#ffffff", padding: "20px 24px", minHeight: "80vh", borderRadius: "8px", border: "1px solid #f1f5f9" }}>
@@ -322,7 +329,7 @@ export default function ResultBookticket() {
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#64748b", marginTop: "6px" }}>
             <span>Cổng thanh toán:</span>
-            <span style={{ fontWeight: "700", color: "#1e293b" }}>{paymentMethod || "VNPay"}</span>
+            <span style={{ fontWeight: "700", color: "#1e293b" }}>{billDetail.paymentMethod || "Đã thanh toán"}</span>
           </div>
         </div>
       </div>

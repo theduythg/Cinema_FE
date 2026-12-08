@@ -1,4 +1,4 @@
-import React, { Fragment } from "react";
+import React, { Fragment, useState } from "react";
 
 import { useSelector, useDispatch } from "react-redux";
 import { useHistory, useParams } from "react-router-dom";
@@ -7,7 +7,8 @@ import useStyles from "./style";
 import { FAKE_AVATAR } from "../../../constants/config";
 import ListSeat from "../ListSeat";
 import PayMent from "../PayMent";
-import { bookTicket } from "../../../reducers/actions/BookTicket";
+import bookingApi from "../../../api/bookingApi";
+import Swal from "sweetalert2";
 import ResultBookticket from "../ResultBookticket";
 import {
   RESET_DATA_BOOKTICKET,
@@ -24,14 +25,13 @@ export default function Mobile(cPhim) {
     isReadyPayment,
     maLichChieu,
     danhSachVe,
-    taiKhoanNguoiDung,
-    loadingBookingTicket,
     successBookingTicketMessage,
     errorBookTicketMessage,
   } = useSelector((state) => state.bookTicketReducer);
   const history = useHistory();
   const dispatch = useDispatch();
-  const isDisableBtnRight =
+  const [startingCheckout, setStartingCheckout] = useState(false);
+  const isDisableBtnRight = startingCheckout ||
     (activeStep === 0 && !isSelectedSeat) ||
     (activeStep === 1 && !isReadyPayment);
   const classes = useStyles({ isDisableBtnRight });
@@ -46,7 +46,7 @@ export default function Mobile(cPhim) {
       history.push("/");
     }, 50);
   };
-  const handleNext = () => {
+  const handleNext = async () => {
     if (activeStep === 0) {
       dispatch({ type: SET_STEP, payload: { activeStep: 1 } });
     }
@@ -54,11 +54,21 @@ export default function Mobile(cPhim) {
     if (
       activeStep === 1 &&
       isReadyPayment &&
-      !loadingBookingTicket &&
+      !startingCheckout &&
       !successBookingTicketMessage &&
       !errorBookTicketMessage
     ) {
-      dispatch(bookTicket({ maLichChieu, danhSachVe, taiKhoanNguoiDung }));
+      setStartingCheckout(true);
+      try {
+        const { data } = await bookingApi.startCheckout({
+          scheduleId: Number(maLichChieu || param.maLichChieu),
+          listSeatIds: danhSachVe.map((seat) => seat.id),
+        });
+        window.location.assign(data.url);
+      } catch (error) {
+        setStartingCheckout(false);
+        Swal.fire("Không thể mở ZaloPay", error.response?.data?.message || "Vui lòng thử lại.", "error");
+      }
     }
     if (activeStep === 2) {
       handleCombackHome();

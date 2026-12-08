@@ -156,62 +156,25 @@ export default function PayMent() {
     }
   };
 
-  // Chuyển sang Cổng Thanh toán VNPay
-  const handleCheckout = () => {
-    const selectedSeatIds = (listSeat || [])
-      .filter((s) => s.selected)
-      .map((s) => s.id);
-
+  const handleCheckout = async () => {
+    const selectedSeatIds = (listSeat || []).filter((seat) => seat.selected).map((seat) => seat.id);
     if (selectedSeatIds.length === 0) {
-      Swal.fire({
-        title: "Chưa chọn ghế",
-        text: "Vui lòng chọn ghế trước khi thanh toán!",
-        icon: "warning",
-        confirmButtonColor: "#ea580c",
-      });
+      Swal.fire("Chưa chọn ghế", "Vui lòng chọn ghế trước khi thanh toán.", "warning");
       return;
     }
 
     setIsProcessing(true);
-
-    const finalTotal = Math.max(0, amount + (foodAmount || 0) - discountAmount);
-    const userId = currentUser?.data?.id || currentUser?.id || 1;
-
-    // Định dạng chuỗi món ăn để VNPay truyền về sau khi thanh toán thành công
-    const foodsStr =
-      (selectedFoods || []).length > 0
-        ? selectedFoods.map((f) => `${f.id}x${f.quantity}`).join("-")
-        : "0";
-
-    const orderInfo = `PAY_${userId}_${param.maLichChieu}_${selectedSeatIds.join("-")}_${foodsStr}`;
-
-    // Tạo URL thanh toán và chuyển hướng trực tiếp sang cổng VNPay
-    // (finalTotal không còn được gửi cho BE - BE tự tính lại giá từ scheduleId/seat/foods)
-    bookingApi
-      .createPaymentUrl({
-        bookingInfo: orderInfo,
-        scheduleId: param.maLichChieu,
+    try {
+      const { data } = await bookingApi.startCheckout({
+        scheduleId: Number(param.maLichChieu),
         listSeatIds: selectedSeatIds,
-        foods: (selectedFoods || []).map((f) => ({ foodId: f.id, quantity: f.quantity })),
-      })
-      .then((res) => {
-        const paymentUrl = res.data?.url || res.data?.data || res.data;
-        if (paymentUrl && typeof paymentUrl === "string") {
-          window.location.href = paymentUrl;
-        } else {
-          Swal.fire("Lỗi kết nối", "Không lấy được đường dẫn thanh toán từ cổng VNPay!", "error");
-          setIsProcessing(false);
-        }
-      })
-      .catch((err) => {
-        console.error("Lỗi tạo thanh toán VNPay:", err);
-        Swal.fire(
-          "Lỗi cổng thanh toán",
-          err.response?.data?.message || err.message || "Không thể kết nối cổng VNPay!",
-          "error"
-        );
-        setIsProcessing(false);
+        foods: (selectedFoods || []).map((food) => ({ foodId: food.id, quantity: food.quantity })),
       });
+      window.location.assign(data.url);
+    } catch (error) {
+      setIsProcessing(false);
+      Swal.fire("Không thể mở ZaloPay", error.response?.data?.message || "Vui lòng thử lại.", "error");
+    }
   };
 
   const searchParams = new URLSearchParams(window.location.search);
@@ -545,7 +508,7 @@ export default function PayMent() {
                     transition: "background-color 0.15s ease",
                   }}
                 >
-                  {isProcessing ? "Đang chuyển VNPay..." : "Thanh toán"}
+                  {isProcessing ? "Đang mở ZaloPay…" : "Thanh toán"}
                 </button>
               )}
             </div>

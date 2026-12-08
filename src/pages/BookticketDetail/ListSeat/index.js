@@ -1,11 +1,9 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
+import useSeatRealtime from "../../../utilities/useSeatRealtime";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory, useParams } from "react-router-dom";
-import SockJS from "sockjs-client";
-import { Stomp } from "@stomp/stompjs";
 import Swal from "sweetalert2";
 import bookingApi from "../../../api/bookingApi";
-import { BASE_URL } from "../../../constants/config";
 import {
   CHANGE_LISTSEAT,
   SET_ALERT_OVER10,
@@ -19,13 +17,10 @@ export default function ListSeat() {
   const { listSeat, listSeatSelected } = useSelector(
     (state) => state.bookTicketReducer
   );
-  const currentUser = useSelector((state) => state.authReducer.currentUser);
-  const currentUserId = currentUser?.data?.id || currentUser?.id || 1;
 
   const [scheduleItem, setScheduleItem] = useState(null);
   const [siblingSchedules, setSiblingSchedules] = useState([]);
   const [soGhe, setSoGhe] = useState(10);
-  const stompClientRef = useRef(null);
 
   // 1. Tải thông tin Suất chiếu hiện tại từ Database
   useEffect(() => {
@@ -85,78 +80,7 @@ export default function ListSeat() {
     }
   }, [param.maPhim, param.maRap, param.ngayChieu, scheduleItem]);
 
-  // 3. Kết nối WebSocket Realtime để đồng bộ khóa ghế tức thì giữa các người dùng
-  useEffect(() => {
-    let stompClient = null;
-    let socket = null;
-    try {
-      socket = new SockJS(`${BASE_URL.replace(/\/api\/?$/, "")}/ws-cinema`);
-      stompClient = Stomp.over(socket);
-      stompClient.debug = () => {};
-
-      stompClient.connect(
-        {},
-        () => {
-          stompClientRef.current = stompClient;
-          if (param?.maLichChieu) {
-            stompClient.send(
-              "/app/seats/register",
-              {},
-              JSON.stringify({
-                scheduleId: Number(param.maLichChieu),
-                userId: Number(currentUserId),
-              })
-            );
-
-            stompClient.subscribe(
-              `/topic/seats/${param.maLichChieu}`,
-              (message) => {
-                try {
-                  const event = JSON.parse(message.body);
-                  if (
-                    event.userId &&
-                    Number(event.userId) === Number(currentUserId)
-                  ) {
-                    return; // Bỏ qua message từ chính mình
-                  }
-
-                  if (event.holdingSeatIds) {
-                    dispatch({
-                      type: "SYNC_HOLDING_SEATS",
-                      payload: { holdingSeatIds: event.holdingSeatIds },
-                    });
-                  } else if (event.seatId !== undefined && event.isOccupied !== undefined) {
-                    dispatch({
-                      type: "UPDATE_SEAT_REALTIME",
-                      payload: {
-                        seatId: event.seatId,
-                        isOccupied: event.isOccupied,
-                      },
-                    });
-                  }
-                } catch (err) {
-                  console.error("Lỗi xử lý WebSocket:", err);
-                }
-              }
-            );
-          }
-        },
-        (error) => {
-          console.warn("WebSocket kết nối thất bại:", error);
-        }
-      );
-    } catch (e) {
-      console.warn("Lỗi khởi tạo SockJS:", e);
-    }
-
-    return () => {
-      if (stompClientRef.current) {
-        try {
-          stompClientRef.current.disconnect();
-        } catch (e) {}
-      }
-    };
-  }, [param?.maLichChieu, currentUserId, dispatch]);
+  useSeatRealtime(param.maLichChieu);
 
   // Helper kiểm tra loại ghế 100% từ Database (NORMAL, VIP, COUPLE, TRIPLE)
   const checkSeatType = (seat) => {

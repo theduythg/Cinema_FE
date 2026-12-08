@@ -4,19 +4,17 @@ import { useSelector, useDispatch } from "react-redux";
 import Countdown from "../Countdown";
 import useStyles from "./style";
 import formatDate from "../../../utilities/formatDate";
+import groupSeatsByRow from "../../../utilities/groupSeatsByRow";
 import {
   CHANGE_LISTSEAT,
   SET_ALERT_OVER10,
 } from "../../../reducers/constants/BookTicket";
 import TenCumRap from "../../../components/TenCumRap";
 import { useParams } from "react-router-dom";
-import bookingApi from "../../../api/bookingApi";
-import SockJS from "sockjs-client";
-import { Stomp } from "@stomp/stompjs";
-import { BASE_URL } from "../../../constants/config";
 import Swal from "sweetalert2";
+import useSeatRealtime from "../../../utilities/useSeatRealtime";
 
-export default function ListSeat() {
+export default function ListSeat({ useSeatStyles = useStyles, showPriceDetails = true }) {
   const {
     isMobile,
     listSeat,
@@ -24,103 +22,24 @@ export default function ListSeat() {
     thongTinPhongVe,
   } = useSelector((state) => state.bookTicketReducer);
 
-  const { currentUser } = useSelector((state) => state.authReducer);
-  const currentUserId = currentUser?.data?.id || currentUser?.id || 1;
+  // Chia ghế theo đúng hàng (A, B, C...) thay vì cố định 16 ghế/hàng
+  const { rows: seatRows, maxPerRow } = groupSeatsByRow(listSeat);
+  const seatColumns = Math.max(maxPerRow, 16);
 
   const domToSeatElement = useRef(null);
-  const stompClientRef = useRef(null);
   const [widthSeat, setWidthSeat] = useState(0);
   const [soGhe, setSoGhe] = useState(10);
-  const [thongTin, setThongTin] = useState();
   const param = useParams();
 
-  useEffect(() => {
-    bookingApi
-      .getScheduleById(param.maLichChieu)
-      .then((response) => {
-        if (response?.data?.data) {
-          setThongTin({ data: { content: [response.data.data] } });
-        }
-      })
-      .catch(() => {
-        if (param.maPhim && param.maRap && param.ngayChieu && param.gioChieu && param.maPhong) {
-          bookingApi
-            .getLichChieuChiTietHeThong(param.maPhim, param.maRap, param.ngayChieu, param.gioChieu, param.maPhong)
-            .then((response) => {
-              setThongTin(response.data);
-            })
-            .catch(() => {});
-        }
-      });
-  }, [param.maLichChieu, param.maPhim, param.maRap, param.ngayChieu, param.gioChieu, param.maPhong]);
+  useSeatRealtime(param.maLichChieu);
+  const scheduleItem = thongTinPhongVe?.data?.content?.[0];
 
-  const scheduleItem = thongTin?.data?.content?.[0] || thongTinPhongVe?.data?.content?.[0];
-
-  const classes = useStyles({
-    modalLeftImg: scheduleItem?.movie?.smallImageURl || "/img/movies/attack-on-titan-2_1785484162552.jpg",
+  const classes = useSeatStyles({
+    modalLeftImg: scheduleItem?.movie?.smallImageURl,
     isMobile,
     widthLabel: widthSeat / 2,
   });
   const dispatch = useDispatch();
-
-  // WebSocket Subscription
-  useEffect(() => {
-    let stompClient = null;
-    let socket = null;
-    try {
-      socket = new SockJS(`${BASE_URL.replace(/\/api\/?$/, "")}/ws-cinema`);
-      stompClient = Stomp.over(socket);
-      stompClient.debug = () => {};
-
-      stompClient.connect(
-        {},
-        () => {
-          stompClientRef.current = stompClient;
-          if (param?.maLichChieu) {
-            stompClient.send("/app/seats/register", {}, JSON.stringify({
-              scheduleId: Number(param.maLichChieu),
-              userId: Number(currentUserId)
-            }));
-
-            stompClient.subscribe(`/topic/seats/${param.maLichChieu}`, (message) => {
-              try {
-                const event = JSON.parse(message.body);
-                if (event.userId && Number(event.userId) === Number(currentUserId)) {
-                  return;
-                }
-                if (event.holdingSeatIds) {
-                  dispatch({
-                    type: "SYNC_HOLDING_SEATS",
-                    payload: { holdingSeatIds: event.holdingSeatIds },
-                  });
-                } else if (event.seatId) {
-                  dispatch({
-                    type: "UPDATE_SEAT_REALTIME",
-                    payload: { seatId: event.seatId, isOccupied: event.isOccupied },
-                  });
-                }
-              } catch (err) {
-                console.error("Error processing WS message:", err);
-              }
-            });
-          }
-        },
-        (err) => {
-          console.warn("WebSocket connection warning:", err);
-        }
-      );
-    } catch (e) {
-      console.warn("SockJS init error:", e);
-    }
-
-    return () => {
-      if (stompClientRef.current) {
-        try {
-          stompClientRef.current.disconnect();
-        } catch (e) {}
-      }
-    };
-  }, [param?.maLichChieu, currentUserId]);
 
   useEffect(() => {
     window.addEventListener("resize", handleResize);
@@ -189,10 +108,10 @@ export default function ListSeat() {
     }, []);
 
     const isSelectedSeat = newListSeatSelected.length > 0;
-    const basePrice = scheduleItem?.price || 90000;
+    const basePrice = scheduleItem?.price ?? 0;
     const amount = newListSeat?.reduce((sum, seat) => {
       if (seat.selected) {
-        const p = seat.price || (
+        const p = seat.price ?? (
           (seat.seatType === "COUPLE" || seat.type === "COUPLE" || seat.type === 2) ? basePrice + 40000 :
           (seat.seatType === "VIP" || seat.type === "VIP" || seat.type === 1) ? basePrice + 15000 : basePrice
         );
@@ -243,14 +162,14 @@ export default function ListSeat() {
       <div className={classes.info_CountDown}>
         <div className={classes.infoTheater}>
           <img
-            src={scheduleItem?.movie?.smallImageURl || "/img/movies/attack-on-titan-2_1785484162552.jpg"}
+            src={scheduleItem?.movie?.smallImageURl}
             alt="phim"
             style={{ width: 70, height: 100, borderRadius: "4px", objectFit: "cover" }}
           />
           <div className={classes.text}>
             <TenCumRap
               tenCumRap={scheduleItem?.branch?.name || "WORLD CINEMA Hà Đông"}
-              giaVe={scheduleItem?.price || 95000}
+              giaVe={scheduleItem?.price}
             />
             <p className={classes.textTime}>{`${
               scheduleItem?.startDate ? formatDate(scheduleItem.startDate).dayToday : "Hôm nay"
@@ -312,74 +231,77 @@ export default function ListSeat() {
           />
           {/* danh sách ghế */}
           <div className={classes.seatSelect}>
-            {listSeat?.map((seat, i) => (
-              <div
-                className={classes.seat}
-                key={seat.id}
-                ref={domToSeatElement}
-              >
-                {/* label A B C ... đầu mỗi row */}
-                {(i === 0 || i % 16 === 0) && (
-                  <p className={classes.label}>{seat.name ? seat.name.slice(0, 1) : seat.label.slice(0, 1)}</p>
-                )}
-
-                {/* số ghế thứ tự của ghế khi đang chọn */}
-                {seat.selected && (
-                  <p className={classes.seatName}>
-                    {Number(seat.name ? seat.name.slice(1) : seat.label.slice(1)) < 10
-                      ? (seat.name ? seat.name.slice(1) : seat.label.slice(1))
-                      : (seat.name ? seat.name.slice(1) : seat.label.slice(1))}
-                  </p>
-                )}
-
-                {/* số ghế khi còn trống */}
-                {seat.isOccupied === 0 && !seat.selected && (
-                  <p className={classes.seatName}>
-                    {Number(seat.name ? seat.name.slice(1) : seat.label.slice(1)) < 10
-                      ? (seat.name ? seat.name.slice(1) : seat.label.slice(1))
-                      : (seat.name ? seat.name.slice(1) : seat.label.slice(1))}
-                  </p>
-                )}
-
-                {/* label ghế đã có người đặt */}
-                {seat.isOccupied === 1 && !seat.selected && (
-                  <img
-                    className={classes.seatLocked}
-                    src="/img/bookticket/notchoose.png"
-                    alt="notchoose"
-                  />
-                )}
-
-                {/* label ghế đã bị khóa */}
-                {seat.isOccupied === 2 && !seat.selected && (
-                  <span
-                    style={{
-                      position: "absolute",
-                      top: "40%",
-                      left: "50%",
-                      transform: "translate(-50%, -50%)",
-                      fontSize: "12px",
-                      zIndex: 2,
-                      userSelect: "none",
-                      pointerEvents: "none"
-                    }}
+            {seatRows.map(({ row, seats }) => (
+              <div className={classes.seatRow} key={row}>
+                {seats.map((seat, i) => (
+                  <div
+                    className={classes.seat}
+                    style={{ width: `calc(100% / ${seatColumns})` }}
+                    key={seat.id}
+                    ref={domToSeatElement}
                   >
-                    🔒
-                  </span>
-                )}
+                    {/* label A B C ... đầu mỗi row */}
+                    {i === 0 && <p className={classes.label}>{row}</p>}
 
-                {/* icon ghế */}
-                <SeatIcon
-                  style={{ color: color(seat) }}
-                  className={classes.seatIcon}
-                />
+                    {/* số ghế thứ tự của ghế khi đang chọn */}
+                    {seat.selected && (
+                      <p className={classes.seatName}>
+                        {Number(seat.name ? seat.name.slice(1) : seat.label.slice(1)) < 10
+                          ? (seat.name ? seat.name.slice(1) : seat.label.slice(1))
+                          : (seat.name ? seat.name.slice(1) : seat.label.slice(1))}
+                      </p>
+                    )}
 
-                {/* vùng bắt sự kiện click */}
-                <div
-                  className={classes.areaClick}
-                  onClick={() => handleSelectedSeat(seat)}
-                  style={{ cursor: seat.isOccupied ? "not-allowed" : "pointer" }}
-                ></div>
+                    {/* số ghế khi còn trống */}
+                    {seat.isOccupied === 0 && !seat.selected && (
+                      <p className={classes.seatName}>
+                        {Number(seat.name ? seat.name.slice(1) : seat.label.slice(1)) < 10
+                          ? (seat.name ? seat.name.slice(1) : seat.label.slice(1))
+                          : (seat.name ? seat.name.slice(1) : seat.label.slice(1))}
+                      </p>
+                    )}
+
+                    {/* label ghế đã có người đặt */}
+                    {seat.isOccupied === 1 && !seat.selected && (
+                      <img
+                        className={classes.seatLocked}
+                        src="/img/bookticket/notchoose.png"
+                        alt="notchoose"
+                      />
+                    )}
+
+                    {/* label ghế đã bị khóa */}
+                    {seat.isOccupied === 2 && !seat.selected && (
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: "40%",
+                          left: "50%",
+                          transform: "translate(-50%, -50%)",
+                          fontSize: "12px",
+                          zIndex: 2,
+                          userSelect: "none",
+                          pointerEvents: "none"
+                        }}
+                      >
+                        🔒
+                      </span>
+                    )}
+
+                    {/* icon ghế */}
+                    <SeatIcon
+                      style={{ color: color(seat) }}
+                      className={classes.seatIcon}
+                    />
+
+                    {/* vùng bắt sự kiện click */}
+                    <div
+                      className={classes.areaClick}
+                      onClick={() => handleSelectedSeat(seat)}
+                      style={{ cursor: seat.isOccupied ? "not-allowed" : "pointer" }}
+                    ></div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -391,15 +313,15 @@ export default function ListSeat() {
         <div className={classes.typeSeats} style={{ flexWrap: "wrap", gap: "15px", justifyContent: "center" }}>
           <div>
             <SeatIcon style={{ color: "#3e515d", fontSize: 27 }} />
-            <p>Ghế thường <span style={{ fontSize: "11px", color: "#666" }}>({(scheduleItem?.price || 80000).toLocaleString("vi-VN")} đ)</span></p>
+            <p>Ghế thường {showPriceDetails && <span style={{ fontSize: "11px", color: "#666" }}>({(scheduleItem?.price ?? 0).toLocaleString("vi-VN")} đ)</span>}</p>
           </div>
           <div>
             <SeatIcon style={{ color: "#f7b500", fontSize: 27 }} />
-            <p>Ghế VIP <span style={{ fontSize: "11px", color: "#e87722", fontWeight: 700 }}>({((scheduleItem?.price || 80000) + 15000).toLocaleString("vi-VN")} đ)</span></p>
+            <p>Ghế VIP {showPriceDetails && <span style={{ fontSize: "11px", color: "#e87722", fontWeight: 700 }}>({((scheduleItem?.price ?? 0) + 15000).toLocaleString("vi-VN")} đ)</span>}</p>
           </div>
           <div>
             <SeatIcon style={{ color: "#e11d48", fontSize: 27 }} />
-            <p>Ghế đôi Couple <span style={{ fontSize: "11px", color: "#e11d48", fontWeight: 700 }}>({((scheduleItem?.price || 80000) + 40000).toLocaleString("vi-VN")} đ)</span></p>
+            <p>Ghế đôi Couple {showPriceDetails && <span style={{ fontSize: "11px", color: "#e11d48", fontWeight: 700 }}>({((scheduleItem?.price ?? 0) + 40000).toLocaleString("vi-VN")} đ)</span>}</p>
           </div>
           <div>
             <SeatIcon style={{ color: "#44c020", fontSize: 27 }} />
