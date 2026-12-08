@@ -9,14 +9,14 @@ import AlertCanNotAccess from './alertCanNotAccess';
 function AdminRoute(props) {
   const { currentUser } = useSelector((state) => state.authReducer);
   // console.log("Staff-----: ", currentUser);
-  const { component: ComponentStaff, ...rest } = props;
+  const { component: ComponentStaff, readOnly, ...rest } = props;
   let location = useLocation();
   return (
     <Route {...rest} render={(routeProps) => {
       if (currentUser) { if (currentUser.data === undefined) { return <div>Đang tải thông tin...</div>; }
         // if (currentUser) {
         if (currentUser?.data?.role?.includes("ROLE_STAFF")) { 
-          return <ComponentStaff {...routeProps} />
+          return <ComponentStaff {...routeProps} readOnly={readOnly} />
         }
         return <AlertCanNotAccess />
       }

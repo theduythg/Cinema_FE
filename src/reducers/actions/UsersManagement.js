@@ -173,12 +173,13 @@ export const postAddUser = (user) => {
     dispatch({
       type: ADD_USER_REQUEST
     })
-    usersApi.postThemNguoiDung(user)
+    return usersApi.postThemNguoiDung(user)
       .then(result => {
         dispatch({
           type: ADD_USER_SUCCESS,
           payload: { data: result.data }
         })
+        return true;
       })
       .catch(error => {
         dispatch({
@@ -189,9 +190,10 @@ export const postAddUser = (user) => {
           allowOutsideClick: false,
           icon: 'error',
           title: 'Không thành công',
-          text: 'Tên tài khoản hoặc email bị trùng!!',
+          text: error.response?.data?.message || 'Không tạo được tài khoản.',
           confirmButtonText: `Okay`,
         })
+        return false;
       })
   }
 }
@@ -201,12 +203,13 @@ export const postAddStaff = (user) => {
     dispatch({
       type: ADD_USER_REQUEST
     })
-    usersApi.postThemNhanVien(user)
+    return usersApi.postThemNhanVien(user)
       .then(result => {
         dispatch({
           type: ADD_USER_SUCCESS,
           payload: { data: result.data }
         })
+        return true;
       })
       .catch(error => {
         dispatch({
@@ -217,9 +220,10 @@ export const postAddStaff = (user) => {
           allowOutsideClick: false,
           icon: 'error',
           title: 'Không thành công',
-          text: 'Tên tài khoản hoặc email nhân viên bị trùng!!',
+          text: error.response?.data?.message || 'Không tạo được tài khoản nhân viên.',
           confirmButtonText: `Okay`,
         })
+        return false;
       })
   }
 }

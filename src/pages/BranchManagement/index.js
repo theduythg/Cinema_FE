@@ -8,7 +8,7 @@ import { getListBranchByAdminStaff } from "../../reducers/actions/Branch";
 import slugify from "slugify";
 import FormAddEdit from "./FormAddEdit";
 
-export default function BranchManagement() {
+export default function BranchManagement({ readOnly = false }) {
   const dispatch = useDispatch();
   const [searchParams, setSearchParams] = useState({});
   const [openModal, setOpenModal] = useState(false);
@@ -137,7 +137,7 @@ export default function BranchManagement() {
   return (
     <div style={{ background: "#fff", padding: 24, borderRadius: 8 }}>
       <ProTable
-        columns={columns}
+        columns={readOnly ? columns.filter((column) => column.valueType !== "option") : columns}
         actionRef={actionRef}
         dataSource={getFilteredData()}
         rowKey="id"
@@ -158,7 +158,7 @@ export default function BranchManagement() {
           <Button key="reload" type="default" icon={<ReloadOutlined />} onClick={handleReload}>
             Làm mới
           </Button>,
-          <Button
+          !readOnly && <Button
             key="add"
             type="primary"
             icon={<PlusOutlined />}

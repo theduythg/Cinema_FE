@@ -61,9 +61,10 @@ const usersApi = {
   },
 
   editPassword: (newPassword, oldPassword) => {
-    const path = `/auth/changePassword?newPassword=${newPassword}&oldPassword=${oldPassword}`;
-    return axiosClient.put(path);
+    return axiosClient.put("/auth/changePassword", { newPassword, oldPassword });
   },
+
+  resetStaffPassword: (id, password) => axiosClient.put(`/auth/staff/${id}/password`, { password }),
 
   getThongTinTaiKhoan: () => {
     // console.log("Vô get");

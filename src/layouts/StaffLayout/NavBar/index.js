@@ -41,9 +41,9 @@ const items = [
     title: 'Quản lý chi nhánh rạp'
   },
   {
-    href: '/staff/seat-config',
+    href: '/staff/book',
     icon: EventSeatIcon,
-    title: 'Cấu hình sơ đồ ghế'
+    title: 'Bán vé tại quầy'
   },
   {
     href: '/staff/bills',

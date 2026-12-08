@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect } from "react";
-import { useDispatch } from "react-redux";
-import { BrowserRouter, Switch, Route } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { BrowserRouter, Switch, Route, Redirect } from "react-router-dom";
 import { MuiThemeProvider } from "@material-ui/core/styles";
 
 import ModalTrailer from "./components/ModalTrailer";
@@ -11,6 +11,13 @@ import { theme } from "./constants/config";
 import usersApi from "./api/usersApi";
 import { LOGIN_SUCCESS, LOGOUT } from "./reducers/constants/Auth";
 import { GET_INFO_USER_SUCCESS } from "./reducers/constants/UsersManagement";
+
+export function TicketDeskRedirect() {
+  const roles = useSelector((state) => state.authReducer.currentUser?.data?.role);
+  if (roles?.includes("ROLE_ADMIN")) return <Redirect to="/admin/check-ticket" />;
+  if (roles?.includes("ROLE_STAFF")) return <Redirect to="/staff/check-ticket" />;
+  return <Redirect to="/staff" />;
+}
 
 // layout
 const MainLayout = lazy(() => import("./layouts/MainLayout"));
@@ -206,7 +213,7 @@ function App() {
                   path="/admin/events"
                   component={EventsManagement}
                 />
-                <CheckoutRoute
+                <AdminRoute
                 exact
                 path="/admin/book/:maLichChieu/:maRap/:maPhim/:ngayChieu/:maPhong/:gioChieu"
                 component={BookTicketsByStaff}
@@ -231,7 +238,7 @@ function App() {
 
             <Route
               exact
-              path={["/staff/seat-config", "/staff/check-ticket", "/staff/branch","/staff/category", "/staff/bills","/staff/movies", "/staff/book", "/staff/reviews", "/staff/book/:maLichChieu/:maRap/:maPhim/:ngayChieu/:maPhong/:gioChieu", "/staff/showtimes", "/staff/ticket", "/staff/events", "/staff/book/"]}
+              path={["/staff/check-ticket", "/staff/branch", "/staff/bills","/staff/movies", "/staff/book", "/staff/reviews", "/staff/book/:maLichChieu/:maRap/:maPhim/:ngayChieu/:maPhong/:gioChieu", "/staff/showtimes", "/staff/ticket", "/staff/events", "/staff/book/"]}
             >
               <StaffLayout>
                 <StaffRoute
@@ -243,6 +250,7 @@ function App() {
                   exact
                   path="/staff/movies"
                   component={MoviesManagement}
+                  readOnly
                 />
                 <StaffRoute
                   exact
@@ -253,6 +261,7 @@ function App() {
                   exact
                   path="/staff/showtimes"
                   component={CreateShowtime}
+                  readOnly
                 />
                 <StaffRoute
                   exact
@@ -276,20 +285,11 @@ function App() {
                 />
                 <StaffRoute
                   exact
-                  path="/staff/category"
-                  component={CategoryManagement}
-                />
-                <StaffRoute
-                  exact
                   path="/staff/branch"
                   component={BranchManagement}
+                  readOnly
                 />
                 <StaffRoute
-                  exact
-                  path="/staff/seat-config"
-                  component={SeatConfigManagement}
-                />
-                <CheckoutRoute
                 exact
                 path="/staff/book/:maLichChieu/:maRap/:maPhim/:ngayChieu/:maPhong/:gioChieu"
                 component={BookTicketsByStaff}
@@ -316,7 +316,7 @@ function App() {
               </AuthLayoutStaff>
             </Route>
 
-            <Route exact path="/check-ticket" component={StaffCheckTicket} />
+            <Route exact path="/check-ticket" component={TicketDeskRedirect} />
 
             <Route component={NotFound} />
           </Switch>

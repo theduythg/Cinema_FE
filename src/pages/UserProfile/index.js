@@ -338,13 +338,13 @@ export default function Index() {
   const handlePayBill = async (amount, billId) => {
     try {
       // amount không còn được gửi cho BE nữa - BE lấy giá thật của hóa đơn theo billId
-      const res = await bookingApi.createPaymentUrl({ bookingInfo: `PAY_BILL_${billId}`, billId });
+      const res = await bookingApi.startCheckout({ billId });
       if (res?.data?.url) {
         window.location.href = res.data.url;
       }
     } catch (err) {
       console.error("Lỗi tạo link thanh toán:", err);
-      Swal.fire("Lỗi", "Không thể tạo liên kết thanh toán VNPay", "error");
+      Swal.fire("Lỗi", "Không thể mở thanh toán ZaloPay", "error");
     }
   };
   const getTicketDetail = (id) => {

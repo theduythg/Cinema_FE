@@ -54,7 +54,7 @@ export default function Register() {
     switch (field) {
       case "username": {
         if (!val) return "* Vui lòng nhập tên tài khoản!";
-        if (val.length < 4 || val.length > 20) return "* Tên tài khoản phải từ 4 đến 20 ký tự!";
+        if (val.length < 3 || val.length > 15) return "* Tên tài khoản phải từ 3 đến 15 ký tự!";
         const usernameRegex = /^[a-zA-Z0-9_]+$/;
         if (!usernameRegex.test(val)) {
           return "* Tên tài khoản chỉ gồm chữ cái, chữ số và dấu gạch dưới (_)";
@@ -82,12 +82,13 @@ export default function Register() {
 
       case "name": {
         if (!val) return "* Vui lòng nhập họ và tên!";
+        if (val.length < 2 || val.length > 40) return "* Họ và tên phải từ 2 đến 40 ký tự!";
         return "";
       }
 
       case "email": {
         if (!val) return "* Vui lòng nhập email!";
-        if (val.length > 50) return "* Email không được vượt quá 50 ký tự!";
+        if (val.length > 40) return "* Email không được vượt quá 40 ký tự!";
         const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         if (!emailRegex.test(val)) {
           return "* Email không đúng định dạng!";

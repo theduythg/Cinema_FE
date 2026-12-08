@@ -11,6 +11,9 @@ import {
   postAddStaff,
 } from '../../reducers/actions/UsersManagement';
 import { FAKE_AVATAR } from '../../constants/config';
+import usersApi from '../../api/usersApi';
+
+const passwordRules = [{ required: true, min: 12, max: 50, message: 'Nhập mật khẩu từ 12 đến 50 ký tự.' }];
 
 export default function UsersManagement() {
   const dispatch = useDispatch();
@@ -51,14 +54,9 @@ export default function UsersManagement() {
       name: values.name,
       email: values.email,
       username: values.username,
-      password: "123456" // Default password
+      password: values.password
     };
-    if (isStaff) {
-      dispatch(postAddStaff(dataAdd));
-    } else {
-      dispatch(postAddUser(dataAdd));
-    }
-    return true;
+    return await dispatch(isStaff ? postAddStaff(dataAdd) : postAddUser(dataAdd));
   };
 
   const columns = [
@@ -107,6 +105,26 @@ export default function UsersManagement() {
         >
           Sửa
         </a>,
+        record.role === 'ROLE_STAFF' && (
+          <ModalForm
+            key="reset-staff-password"
+            title="Đặt lại mật khẩu nhân viên"
+            trigger={<Button type="link">Đặt lại mật khẩu</Button>}
+            modalProps={{ destroyOnHidden: true }}
+            onFinish={async ({ password }) => {
+              try {
+                await usersApi.resetStaffPassword(record.id, password);
+                message.success('Đã đặt lại mật khẩu nhân viên.');
+                return true;
+              } catch (error) {
+                message.error(error.response?.data?.message || 'Không đặt lại được mật khẩu.');
+                return false;
+              }
+            }}
+          >
+            <ProFormText.Password name="password" label="Mật khẩu mới" rules={passwordRules} />
+          </ModalForm>
+        ),
         <Popconfirm
           key="delete"
           title="Bạn có chắc muốn xóa người dùng này?"
@@ -149,14 +167,13 @@ export default function UsersManagement() {
               Thêm Nhân Viên
             </Button>
           }
-          onFinish={async (values) => {
-            await handleAdd(values, true);
-            return true;
-          }}
+          modalProps={{ destroyOnHidden: true }}
+          onFinish={(values) => handleAdd(values, true)}
         >
           <ProFormText name="username" label="Tài khoản" rules={[{ required: true }]} />
           <ProFormText name="name" label="Họ và tên" rules={[{ required: true }]} />
           <ProFormText name="email" label="Email" rules={[{ required: true, type: 'email' }]} />
+          <ProFormText.Password name="password" label="Mật khẩu ban đầu" rules={passwordRules} />
         </ModalForm>,
         <ModalForm
           title="Thêm Khách Hàng Mới"
@@ -165,14 +182,13 @@ export default function UsersManagement() {
               Thêm Khách Hàng
             </Button>
           }
-          onFinish={async (values) => {
-            await handleAdd(values, false);
-            return true;
-          }}
+          modalProps={{ destroyOnHidden: true }}
+          onFinish={(values) => handleAdd(values, false)}
         >
           <ProFormText name="username" label="Tài khoản" rules={[{ required: true }]} />
           <ProFormText name="name" label="Họ và tên" rules={[{ required: true }]} />
           <ProFormText name="email" label="Email" rules={[{ required: true, type: 'email' }]} />
+          <ProFormText.Password name="password" label="Mật khẩu ban đầu" rules={passwordRules} />
         </ModalForm>,
       ]}
     />

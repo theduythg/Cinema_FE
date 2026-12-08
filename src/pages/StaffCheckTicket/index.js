@@ -220,7 +220,6 @@ export default function StaffCheckTicket() {
               <div class="row-line"><b>Suất chiếu:</b> <b>${s?.startTime ? `${s.startTime}, ` : ""}${dateFormatted}</b></div>
               <div class="row-line"><b>Phòng chiếu:</b> <b>${r?.name || ""} (${r?.format || "2D"})</b></div>
               <div class="row-line"><b>Ghế ngồi:</b> <b>${stList.map((st) => st.name || st).join(", ")}</b></div>
-              <div class="row-line"><b>Khách hàng:</b> ${billDetail?.user?.name || billDetail?.user?.username || ""}</div>
               <div class="row-line"><b>Mã đặt vé:</b> <b>${bCode}</b></div>
             </div>
 
@@ -252,7 +251,6 @@ export default function StaffCheckTicket() {
 
             <div class="ticket-body">
               <div class="row-line"><b>Mã đặt vé:</b> <b>${bCode}</b></div>
-              <div class="row-line"><b>Khách hàng:</b> ${billDetail?.user?.name || billDetail?.user?.username || ""}</div>
               <div class="row-line"><b>Thời gian xuất:</b> ${new Date().toLocaleString("vi-VN")}</div>
               <div style="margin-top: 6px; border-top: 1px dashed #444; padding-top: 6px;">
                 <b>Danh sách món ăn & combo:</b>
@@ -362,7 +360,7 @@ export default function StaffCheckTicket() {
           <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
             <input
               type="text"
-              placeholder="Nhập mã đặt vé (ví dụ: WC2026-123456 hoặc mã số)..."
+              placeholder="Nhập mã đặt vé (ví dụ: WC2026-123456)..."
               value={inputCode}
               onChange={(e) => setInputCode(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearchCode()}
@@ -530,7 +528,6 @@ export default function StaffCheckTicket() {
                       <div><b>Suất:</b> <b>{schedule?.startTime ? `${schedule.startTime}, ` : ""}{schedule?.startDate ? (formatDate(schedule.startDate)?.dateFull || schedule.startDate) : ""}</b></div>
                       <div><b>Phòng:</b> <b>{room?.name} ({room?.format || "2D"})</b></div>
                       <div><b>Ghế:</b> <b>{seats.map((s) => s.name || s).join(", ")}</b></div>
-                      <div><b>Khách:</b> {bill?.user?.name || bill?.user?.username}</div>
                       <div><b>Mã vé:</b> <b>{bookingCode}</b></div>
                     </div>
 
@@ -579,7 +576,6 @@ export default function StaffCheckTicket() {
 
                       <div style={{ borderBottom: "1.5px dashed #ea580c", paddingBottom: "10px", marginBottom: "12px", fontSize: "12px", lineHeight: "1.7" }}>
                         <div><b>Mã vé:</b> <b>{bookingCode}</b></div>
-                        <div><b>Khách:</b> {bill?.user?.name || bill?.user?.username}</div>
                         <div><b>Thời gian:</b> {new Date().toLocaleTimeString("vi-VN")}</div>
                         <div style={{ marginTop: "6px", borderTop: "1px dashed #fed7aa", paddingTop: "6px" }}>
                           <b>Món ăn & Combo:</b>
