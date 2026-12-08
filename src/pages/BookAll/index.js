@@ -1,81 +1,22 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
+
 import { getMovieList } from "../../reducers/actions/Movie";
 import { getTheaters } from "../../reducers/actions/Theater";
 import Showtime from "./Showtime";
-import "slick-carousel/slick/slick.css";
-import "slick-carousel/slick/slick-theme.css";
-import { GET_INFO_USER_FAIL, GET_INFO_USER_REQUEST, GET_INFO_USER_SUCCESS } from "../../reducers/constants/UsersManagement";
-import usersApi from "../../api/usersApi";
-import { LOGIN_FAIL, LOGIN_SUCCESS } from "../../reducers/constants/Auth";
 
-export default function Homepage() {
+export default function SchedulePage() {
   const dispatch = useDispatch();
-  const movieList = useSelector((state) => state.movieReducer.movieList);
-  const theaterList = useSelector((state) => state.theaterReducer.theaterList);
-
-  const [cUser , setCUser] = useState();
-  useEffect(() => {
-    usersApi.getThongTinTaiKhoan()
-    .then((response) =>{
-      setCUser(response?.data);
-      dispatch({
-        type: LOGIN_SUCCESS,
-        payload: {
-          data: response?.data,
-        },
-      });
-    })
-    .catch((error) => {
-      // console.log(error);
-      dispatch({
-        type: LOGIN_FAIL,
-        payload: {
-          error: error.response?.data?.data ? error.response?.data?.data : error.message,
-        },
-      });
-    })
-    // console.log(setUserLog.data);
-    // localStorage.setItem('userInfo', JSON.stringify({...cUser}))
-    // localStorage.setItem('userLogin', JSON.stringify(...setUserLog.data))
-  },[])
+  const hasMovies = useSelector((state) => Boolean(state.movieReducer.movieList?.data?.length));
+  const hasBranches = useSelector((state) => Boolean(state.theaterReducer.theaterList?.data?.content?.length));
 
   useEffect(() => {
-    dispatch({
-      type: GET_INFO_USER_REQUEST
-    })
-    usersApi.getThongTinTaiKhoan()
-      .then(result => {
-        dispatch({
-          type: GET_INFO_USER_SUCCESS,
-          payload: {
-            data: result.data,
-          }
-        })
-      }
-      )
-      .catch(
-        error => {
-          dispatch({
-            type: GET_INFO_USER_FAIL,
-            payload: {
-              error: error.response?.data?.data ? error.response.data?.data : error.message,
-            }
-          })
-        }
-      )
-  },[])
+    if (!hasMovies) dispatch(getMovieList());
+  }, [dispatch, hasMovies]);
 
   useEffect(() => {
-    if (!movieList.length) {
-      dispatch(getMovieList());
-    }
-    if (!theaterList.length) {
-      dispatch(getTheaters());
-    }
-  }, []);
+    if (!hasBranches) dispatch(getTheaters());
+  }, [dispatch, hasBranches]);
 
-  return (
-    <Showtime />
-  );
+  return <Showtime />;
 }

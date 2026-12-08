@@ -3,6 +3,7 @@ import { useHistory, useParams } from "react-router-dom";
 import theatersApi from "../../../../api/theatersApi";
 import branchApi from "../../../../api/branchApi";
 import formatDate from "../../../../utilities/formatDate";
+import moment from "moment";
 
 const DEFAULT_CITIES = [
   "Toàn quốc",
@@ -21,9 +22,12 @@ export default function LichChieuDesktop() {
   const param = useParams();
   const history = useHistory();
 
-  const [schedules, setSchedules] = useState([]);
+  const movieId = param.maPhim;
+  const [showtimes, setShowtimes] = useState(null);
   const [dates, setDates] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [dateChoice, setDateChoice] = useState(null);
+  const selectedDate = dateChoice?.movieId === movieId ? dateChoice.date : null;
+  const setSelectedDate = (date) => setDateChoice({ movieId, date });
   const [dateStartIndex, setDateStartIndex] = useState(0);
 
   // Bộ lọc Tỉnh/Thành & Cụm Rạp
@@ -52,43 +56,46 @@ export default function LichChieuDesktop() {
       })
       .catch((err) => console.log("Lỗi tải danh sách rạp:", err));
 
-    // 3. Tải toàn bộ suất chiếu của phim này
-    const now = new Date();
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const currentTimeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
+  }, []);
 
-    theatersApi.getThongTinLichChieuPhim(param.maPhim, null)
-      .then((response) => {
-        const allSchedules = (response?.data?.data?.content || []).filter((s) => {
-          const sDate = s.startDate ? s.startDate.slice(0, 10) : "";
-          if (sDate < todayStr) return false;
-          if (sDate === todayStr && s.startTime && s.startTime < currentTimeStr) return false;
-          return true;
-        });
-        setSchedules(allSchedules);
+  useEffect(() => {
+    let active = true;
+    setDateChoice(null);
+    setDateStartIndex(0);
+    setDates([]);
 
-        // Sinh danh sách ngày chiếu
-        const uniqueDates = [...new Set(allSchedules.map((s) => s.startDate ? s.startDate.slice(0, 10) : ""))].filter((d) => d >= todayStr).sort();
-
-        // Nếu có ít ngày chiếu, tạo 7 ngày từ hôm nay
-        let finalDates = uniqueDates;
-        if (finalDates.length < 7) {
-          const tempDates = [];
-          for (let i = 0; i < 7; i++) {
-            const d = new Date();
-            d.setDate(d.getDate() + i);
-            tempDates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`);
-          }
-          finalDates = [...new Set([...uniqueDates, ...tempDates])].sort();
-        }
-
-        setDates(finalDates);
-        if (finalDates.length > 0) {
-          setSelectedDate(finalDates[0]);
-        }
+    theatersApi.getShowtimeDates(movieId)
+      .then(({ data }) => {
+        if (!active) return;
+        const availableDates = data.data;
+        const nextWeek = Array.from({ length: 7 }, (_, index) =>
+          moment().add(index, "days").format("YYYY-MM-DD")
+        );
+        setDates(availableDates.length < 7 ? [...new Set([...availableDates, ...nextWeek])].sort() : availableDates);
+        setDateChoice({ movieId, date: availableDates[0] || nextWeek[0] });
       })
-      .catch((err) => console.log("Lỗi tải lịch chiếu:", err));
-  }, [param.maPhim]);
+      .catch(() => {
+        if (active) setDateChoice({ movieId, date: moment().format("YYYY-MM-DD") });
+      });
+
+    return () => { active = false; };
+  }, [movieId]);
+
+  useEffect(() => {
+    if (!selectedDate) return undefined;
+    let active = true;
+    setShowtimes(null);
+
+    theatersApi.getShowtimes({ startDate: selectedDate, movieId, branchId: selectedBranchId === "ALL" ? undefined : selectedBranchId })
+      .then(({ data }) => {
+        if (active) setShowtimes({ date: selectedDate, movieId, branchId: selectedBranchId, items: data.data });
+      })
+      .catch(() => {
+        if (active) setShowtimes({ date: selectedDate, movieId, branchId: selectedBranchId, items: [], error: true });
+      });
+
+    return () => { active = false; };
+  }, [movieId, selectedDate, selectedBranchId]);
 
   // Chuẩn hóa tên tỉnh thành để so sánh và lọc chuẩn xác
   const normalizeCity = (cityStr) => {
@@ -108,8 +115,11 @@ export default function LichChieuDesktop() {
     return bCityNorm.includes(selCityNorm) || bAddrNorm.includes(selCityNorm) || selCityNorm.includes(bCityNorm);
   });
 
-  // Lọc suất chiếu theo Ngày + Tỉnh/Thành + Cụm Rạp
-  const filteredSchedules = schedules.filter((s) => {
+  const activeShowtimes = showtimes?.date === selectedDate && showtimes.movieId === movieId
+    && showtimes.branchId === selectedBranchId ? showtimes : null;
+
+  // Lọc suất chiếu theo tỉnh thành đang chọn.
+  const filteredSchedules = (activeShowtimes?.items || []).filter((s) => {
     const sDate = s.startDate ? s.startDate.slice(0, 10) : "";
     if (selectedDate && sDate !== selectedDate) return false;
 
@@ -373,7 +383,11 @@ export default function LichChieuDesktop() {
 
       {/* KHUNG DANH SÁCH RẠP VÀ CÁC SUẤT CHIẾU */}
       <div>
-        {branchListResult.length === 0 ? (
+        {activeShowtimes?.error ? (
+          <p role="alert">Không tải được lịch chiếu. Vui lòng thử lại.</p>
+        ) : !activeShowtimes ? (
+          <p role="status">Đang tải lịch chiếu…</p>
+        ) : branchListResult.length === 0 ? (
           <div style={{ textAlign: "center", padding: "35px 20px", color: "#64748b" }}>
             <p style={{ fontSize: "15px", fontWeight: 600, margin: "0 0 6px 0" }}>
               🎬 Không có suất chiếu phù hợp với bộ lọc bạn đã chọn.

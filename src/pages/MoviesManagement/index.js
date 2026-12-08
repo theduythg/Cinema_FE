@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { ProTable } from "@ant-design/pro-components";
-import { Button, Modal, Popconfirm, message, Tag, Tooltip, Image } from "antd";
+import { Button, Modal, message, Tag, Tooltip, Image } from "antd";
 import { PlusOutlined, DeleteOutlined, EditOutlined, ReloadOutlined } from "@ant-design/icons";
 
 import {
@@ -18,7 +18,7 @@ import FormAdd from "./FormAdd";
 import formatDate from "../../utilities/formatDate";
 import slugify from "slugify";
 
-export default function MoviesManagement() {
+export default function MoviesManagement({ readOnly = false }) {
   const dispatch = useDispatch();
   const [openModal, setOpenModal] = useState(false);
   const [searchParams, setSearchParams] = useState({});
@@ -36,22 +36,13 @@ export default function MoviesManagement() {
   } = useSelector((state) => state.movieReducer);
 
   useEffect(() => {
-    if (
-      !movieList2 ||
-      successUpdateMovie ||
-      successUpdateNoneImageMovie ||
-      successDeleteMovie ||
-      successAddUploadMovie
-    ) {
-      dispatch(getMovieListManagement());
-    }
+    dispatch(getMovieListManagement());
   }, [
     successUpdateMovie,
     successUpdateNoneImageMovie,
     successDeleteMovie,
     successAddUploadMovie,
-    dispatch,
-    movieList2
+    dispatch
   ]);
 
   useEffect(() => {
@@ -67,9 +58,14 @@ export default function MoviesManagement() {
   }, [dispatch]);
 
   const handleDeleteOne = (maPhim) => {
-    if (!loadingDeleteMovie) {
-      dispatch(deleteMovie(maPhim));
-    }
+    if (loadingDeleteMovie) return;
+    Modal.confirm({
+      title: "Bạn có chắc chắn muốn xóa phim này?",
+      okText: "Xóa phim",
+      cancelText: "Hủy",
+      okButtonProps: { danger: true },
+      onOk: () => dispatch(deleteMovie(maPhim)),
+    });
   };
 
   const handleEdit = (phimItem) => {
@@ -192,17 +188,15 @@ export default function MoviesManagement() {
         >
           Sửa
         </Button>,
-        <Popconfirm
+        <Button
           key="delete"
-          title="Bạn có chắc chắn muốn xóa phim này?"
-          onConfirm={() => handleDeleteOne(record.id)}
-          okText="Có"
-          cancelText="Không"
+          danger
+          icon={<DeleteOutlined />}
+          size="small"
+          onClick={() => handleDeleteOne(record.id)}
         >
-          <Button type="primary" danger icon={<DeleteOutlined />} size="small">
-            Xóa
-          </Button>
-        </Popconfirm>,
+          Xóa
+        </Button>,
       ],
     },
   ];
@@ -210,7 +204,7 @@ export default function MoviesManagement() {
   return (
     <div style={{ background: "#fff", padding: 24, borderRadius: 8 }}>
       <ProTable
-        columns={columns}
+        columns={readOnly ? columns.filter((column) => column.valueType !== "option") : columns}
         actionRef={actionRef}
         dataSource={getFilteredData()}
         rowKey="id"
@@ -231,7 +225,7 @@ export default function MoviesManagement() {
           <Button key="reload" type="default" icon={<ReloadOutlined />} onClick={handleReload}>
             Làm mới
           </Button>,
-          <Button
+          !readOnly && <Button
             key="add"
             type="primary"
             icon={<PlusOutlined />}

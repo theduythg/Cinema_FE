@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import Tabs from "@material-ui/core/Tabs";
 import Tab from "@material-ui/core/Tab";
@@ -30,12 +30,10 @@ import { FAKE_AVATAR, UNKNOW_USER } from "../../../constants/config";
 import useStyles from "./style";
 import scroll from "../../../utilities/scroll";
 import LichChieuDesktop from "./LichChieuDesktop";
-import LichChieuMobile from "./LichChieuMobile";
 import {
   getComment,
   postComment,
   likeComment,
-  getMovieShowtimes,
 } from "../../../reducers/actions/MovieDetail";
 import { selectCommentByMaPhimAndCommentTest } from "../../../reducers/selector/MovieDetail";
 import formatDate from "../../../utilities/formatDate";
@@ -70,8 +68,6 @@ export default function CenteredTabs({
   // lấy current user thì qua bước nữa là lấy detail của user
 
   //lấy lịch chiếu nè
-  const { movieDetailShowtimes, errorMovieDetailShowtimes } = useSelector((state) => state.movieDetailReducer);
-  // console.log("Xuất lịch chiếu của movie đã chọn: ", movieDetailShowtimes);
 
 
   const {
@@ -109,9 +105,6 @@ export default function CenteredTabs({
   });
   const classes = useStyles({ hideBtn: commentListDisplay.hideBtn, isMobile });
 
-  useEffect(() =>{
-    dispatch(getMovieShowtimes(param.maPhim))
-  },[])
   // phục vụ kh nhấp btn mua vé
   useEffect(() => {
     window.scrollTo(0, 0); // ngăn window.history.scrollRestoration = 'auto';
@@ -307,8 +300,7 @@ export default function CenteredTabs({
           index={location.state?.comingMovie ? "hide" : 0}
           isMobile={isMobile}
         >
-          {/* {isMobile ? <LichChieuMobile /> : <LichChieuDesktop data={movieDetailShowtimes} />} */}
-          <LichChieuDesktop data={movieDetailShowtimes} />
+          <LichChieuDesktop />
         </TabPanel>
       </Fade>
       <Fade

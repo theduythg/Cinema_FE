@@ -38,8 +38,8 @@ export default function FormAdd({ selectedPhim, onUpdate, onAddMovie }) {
     name: yup.string().required("*Không được bỏ trống!"),
     // smallImageURl: yup.string().required("*Vui lòng chọn hình ảnh nhỏ!"),
     // largeImageURL: yup.string().required("*Vui lòng chọn hình ảnh lớn!"),
-    shortDescription: yup.string().required("*Không được bỏ trống!").min(50, "Mô tả cần 100 ký tự trở lên!"),
-    longDescription: yup.string().required("*Không được bỏ trống!").min(50, "Mô tả cần 100 ký tự trở lên!"),
+    shortDescription: yup.string().required("*Không được bỏ trống!").min(50, "Mô tả cần ít nhất 50 ký tự."),
+    longDescription: yup.string().required("*Không được bỏ trống!").min(50, "Mô tả cần ít nhất 50 ký tự."),
     director: yup.string().required("*Không được bỏ trống!"),
     actors: yup.string().required("*Không được bỏ trống!"),
     categories: yup.string().required("*Không được bỏ trống!"),
@@ -66,7 +66,6 @@ export default function FormAdd({ selectedPhim, onUpdate, onAddMovie }) {
     }}
     if (selectedPhim.id) {
       // console.log("movieObj.isShowing", movieObj.isShowing);
-      movieObj.isShowing = trangThai
       // onUpdate(movieObj, smallImageURl, fakeImage)
       onUpdate(movieObj)
       return
@@ -144,7 +143,8 @@ export default function FormAdd({ selectedPhim, onUpdate, onAddMovie }) {
         duration: selectedPhim.duration,
         trailerURL: selectedPhim.trailerURL,
         rated: selectedPhim.rated,
-        isShowing: selectedPhim.isShowing,
+        language: selectedPhim.language || "",
+        isShowing: selectedPhim.isShowing ?? 0,
       }}
       validationSchema={movieSchema}
       onSubmit={handleSubmit}

@@ -38,9 +38,24 @@ const theatersApi = {
     return axiosClient.get(path);
   },
 
-  getTatCaLichChieuAdmin: () => {
-    const path = "/schedule?isAdmin=1";
-    return axiosClient.get(path);
+  // Danh sách lịch chiếu cho admin, phân trang + lọc phía server.
+  getLichChieuAdminPhanTrang: ({ page = 0, size = 10, movieId, branchId, startDate, sort = [] }) => {
+    const params = new URLSearchParams({ page, size });
+    if (movieId) params.append("movieId", movieId);
+    if (branchId) params.append("branchId", branchId);
+    if (startDate) params.append("startDate", startDate);
+    sort.forEach((s) => params.append("sort", s));
+    return axiosClient.get(`/schedule/getAll?${params.toString()}`);
+  },
+
+  getShowtimes: ({ startDate, movieId, branchId }) => {
+    return axiosClient.get("/schedule/showtimes", {
+      params: { startDate, movieId: movieId || undefined, branchId: branchId || undefined },
+    });
+  },
+
+  getShowtimeDates: (movieId) => {
+    return axiosClient.get("/schedule/dates", { params: { movieId } });
   },
 
   getThongTinLichChieuCoPhim: () => {

@@ -1,77 +1,28 @@
 import React from "react";
-import {
-  Chart,
-  Series,
-  CommonSeriesSettings,
-  Legend,
-  ValueAxis,
-  Title as ChartTitle,
-  Export,
-  Tooltip,
-  Border,
-  Grid,
-} from 'devextreme-react/chart';
-import { Card, Typography } from "antd";
+import { Card, Empty, Typography } from "antd";
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const { Title } = Typography;
+const money = new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" });
 
 export default function ChartSideBySide({ dashboardData }) {
-  const data = dashboardData || {};
-
+  const reports = dashboardData?.dayTransactionReports || [];
   return (
-    <Card 
-      bordered={false} 
-      style={{ height: '100%', borderRadius: 8, boxShadow: '0 1px 2px -2px rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.12)' }}
-    >
-      <Title level={5} style={{ marginBottom: 24, color: '#1890ff', textTransform: 'uppercase' }}>
-        Biểu đồ Giao dịch hằng ngày
-      </Title>
-      
-      {data?.dayTransactionReports?.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '50px 0', color: '#999' }}>Không có dữ liệu hiển thị!</div>
-      ) : (
-        <Chart
-          id="chart"
-          palette="Violet"
-          dataSource={data.dayTransactionReports || []}
-        >
-          <CommonSeriesSettings
-            argumentField="dateTran"
-            type="bar"
-            hoverMode="allArgumentPoints"
-            selectionMode="allArgumentPoints"
-          >
-            <Border visible={true} />
-          </CommonSeriesSettings>
-          
-          <Series
-            argumentField="dateTran"
-            valueField="ticketAmount"
-            name="Số lượng vé"
-            type="bar"
-            color="#ffaa66"
-            axis="ticketAmount"
-          />
-          <Series
-            valueField="incomeAmount"
-            name="Doanh thu"
-            type="bar"
-            color="#03a9f4"
-            axis="incomeAmount"
-          />
-          
-          <ValueAxis name="ticketAmount" position="left" title="Số Lượng vé" >
-            <Grid visible={true} />
-          </ValueAxis>
-          <ValueAxis name="incomeAmount" position="right" title="Doanh thu">
-            <Grid visible={true} />
-          </ValueAxis>
-
-          <Legend verticalAlignment="bottom" horizontalAlignment="center" />
-          <Export enabled={true} />
-          <Tooltip enabled={true} />
-        </Chart>
-      )}
+    <Card bordered={false} style={{ height: "100%" }}>
+      <Typography.Title level={5}>Vé bán và doanh thu theo ngày</Typography.Title>
+      {reports.length ? (
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart data={reports}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="dateTran" />
+            <YAxis yAxisId="tickets" allowDecimals={false} />
+            <YAxis yAxisId="revenue" orientation="right" width={85} tickFormatter={(value) => money.format(value)} />
+            <Legend />
+            <Tooltip formatter={(value, name) => name === "Doanh thu" ? money.format(value) : value} />
+            <Bar yAxisId="tickets" dataKey="ticketAmount" name="Vé bán" fill="#cc703c" />
+            <Bar yAxisId="revenue" dataKey="incomeAmount" name="Doanh thu" fill="#087cae" />
+          </BarChart>
+        </ResponsiveContainer>
+      ) : <Empty description="Không có dữ liệu" />}
     </Card>
   );
 }
